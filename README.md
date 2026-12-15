@@ -71,6 +71,8 @@ would make this project's core point less clear. It also does not ship a product
 realm — the bundled `realm-export.json` is a minimal two-role, two-user demo realm, meant to be
 replaced by your own.
 
+The [threat model](docs/threat-model.md) lists what the tests prove, two behaviours they pin on purpose (audience is not validated, tokens outlive expiry by the clock skew) and a hardening checklist. Tested versions are in [compatibility](docs/compatibility.md).
+
 ## Roadmap
 
 - [ ] RFC 8693 token exchange for "agent acts on behalf of user" delegation, not just direct

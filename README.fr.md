@@ -43,6 +43,8 @@ Le projet ne gère pas l'échange de jetons OAuth2 pour la délégation d'un age
 
 Le test `GuardedToolsIT` utilise Keycloak avec Testcontainers et un client MCP SSE. Il nécessite un moteur Docker actif. Le refus d'un outil est transmis comme erreur MCP, pas comme HTTP 403 ; la connexion non authentifiée reçoit HTTP 401.
 
+Le [modèle de menace](docs/threat-model.fr.md) liste ce que les tests démontrent, deux comportements qu'ils figent exprès (l'audience n'est pas validée, les jetons survivent à leur expiration de la tolérance d'horloge) et une liste de contrôle de durcissement. Les versions testées sont dans la [compatibilité](docs/compatibility.fr.md).
+
 ## Suite envisagée
 
 - Étendre le contrôle de concurrence au-delà de deux clients et vérifier les transports futurs.
