@@ -132,7 +132,7 @@ class GuardedToolsIT {
 
   @Test
   void readerCanCallReadOnlyToolButNotAdminTool() throws Exception {
-    authenticateAs("reader", "reader");
+    authenticateAs("reader", "reader-only-for-local-demo");
 
     assertThat(tools.getServerStatus()).contains("up at");
     assertThatThrownBy(() -> tools.restartDownstreamService("billing"))
@@ -141,7 +141,7 @@ class GuardedToolsIT {
 
   @Test
   void adminCanCallBothTools() throws Exception {
-    authenticateAs("admin", "admin");
+    authenticateAs("admin", "admin-only-for-local-demo");
 
     assertThat(tools.getServerStatus()).contains("up at");
     assertThat(tools.restartDownstreamService("billing")).contains("Restart signal sent");
@@ -193,7 +193,7 @@ class GuardedToolsIT {
                 HttpResponse.BodyHandlers.ofString());
     assertThat(invalid.statusCode()).isEqualTo(401);
 
-    String readerToken = obtainAccessToken("reader", "reader");
+    String readerToken = obtainAccessToken("reader", "reader-only-for-local-demo");
     CallToolResult readerStatus = callTool(readerToken, "getServerStatus");
     assertThat(readerStatus.isError()).isFalse();
     assertThat(readerStatus.toString()).contains("up at");
@@ -203,21 +203,21 @@ class GuardedToolsIT {
     assertThat(reader.toString()).contains("Access Denied").doesNotContain("Restart signal sent");
 
     CallToolResult admin =
-        callTool(obtainAccessToken("admin", "admin"), "restartDownstreamService");
+        callTool(obtainAccessToken("admin", "admin-only-for-local-demo"), "restartDownstreamService");
     assertThat(admin.isError()).isFalse();
     assertThat(admin.toString()).contains("Restart signal sent");
 
     assertThat(callTool(readerToken, "restartDownstreamService").isError()).isTrue();
 
-    String observerToken = obtainAccessToken("observer", "observer");
+    String observerToken = obtainAccessToken("observer", "observer-only-for-local-demo");
     assertThat(callTool(observerToken, "getServerStatus").isError()).isTrue();
     assertThat(callTool(observerToken, "restartDownstreamService").isError()).isTrue();
   }
 
   @Test
   void concurrentMcpClientsKeepTheirOwnRoles() throws Exception {
-    String readerToken = obtainAccessToken("reader", "reader");
-    String adminToken = obtainAccessToken("admin", "admin");
+    String readerToken = obtainAccessToken("reader", "reader-only-for-local-demo");
+    String adminToken = obtainAccessToken("admin", "admin-only-for-local-demo");
     CountDownLatch start = new CountDownLatch(1);
     ExecutorService executor = Executors.newFixedThreadPool(2);
     try {
@@ -282,7 +282,7 @@ class GuardedToolsIT {
     KeyPair attacker = generator.generateKeyPair();
     // Reuse the real key id so the decoder finds the real public key and has to fail on the
     // signature itself.
-    String kid = realKeyId(obtainAccessToken("reader", "reader"));
+    String kid = realKeyId(obtainAccessToken("reader", "reader-only-for-local-demo"));
     SignedJWT forged =
         new SignedJWT(
             new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(kid).build(), adminClaims());
@@ -300,7 +300,7 @@ class GuardedToolsIT {
   void hs256TokenKeyedWithRandomSecretIsRejected() throws Exception {
     byte[] secret = new byte[32];
     new SecureRandom().nextBytes(secret);
-    String kid = realKeyId(obtainAccessToken("reader", "reader"));
+    String kid = realKeyId(obtainAccessToken("reader", "reader-only-for-local-demo"));
     SignedJWT forged =
         new SignedJWT(
             new JWSHeader.Builder(JWSAlgorithm.HS256).keyID(kid).build(), adminClaims());
@@ -331,7 +331,7 @@ class GuardedToolsIT {
    */
   @Test
   void tokenIssuedForAnotherClientOfTheSameRealmIsCurrentlyAccepted() throws Exception {
-    String token = obtainAccessToken("mcp-guard-test", "other-client", "reader", "reader");
+    String token = obtainAccessToken("mcp-guard-test", "other-client", "reader", "reader-only-for-local-demo");
 
     CallToolResult result = callTool(token, "getServerStatus");
 
@@ -345,7 +345,7 @@ class GuardedToolsIT {
    */
   @Test
   void expiredTokenIsAcceptedInsideTheClockSkewAndRejectedAfterIt() throws Exception {
-    String token = obtainAccessToken("mcp-guard-test", "mcp-guard-short", "reader", "reader");
+    String token = obtainAccessToken("mcp-guard-test", "mcp-guard-short", "reader", "reader-only-for-local-demo");
     Instant expiry = Instant.ofEpochSecond(SignedJWT.parse(token).getJWTClaimsSet()
         .getExpirationTime().toInstant().getEpochSecond());
 

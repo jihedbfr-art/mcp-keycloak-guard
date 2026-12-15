@@ -96,7 +96,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "reader",
+          "value": "reader-only-for-local-demo",
           "temporary": false
         }
       ],
@@ -112,7 +112,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "admin",
+          "value": "admin-only-for-local-demo",
           "temporary": false
         }
       ],
@@ -129,7 +129,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "observer",
+          "value": "observer-only-for-local-demo",
           "temporary": false
         }
       ],

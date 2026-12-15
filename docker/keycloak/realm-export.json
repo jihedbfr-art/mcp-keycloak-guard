@@ -56,7 +56,7 @@
       "enabled": true,
       "emailVerified": true,
       "requiredActions": [],
-      "credentials": [{ "type": "password", "value": "reader", "temporary": false }],
+      "credentials": [{ "type": "password", "value": "reader-only-for-local-demo", "temporary": false }],
       "realmRoles": ["mcp-reader"]
     },
     {
@@ -64,7 +64,7 @@
       "enabled": true,
       "emailVerified": true,
       "requiredActions": [],
-      "credentials": [{ "type": "password", "value": "admin", "temporary": false }],
+      "credentials": [{ "type": "password", "value": "admin-only-for-local-demo", "temporary": false }],
       "realmRoles": ["mcp-reader", "mcp-admin"]
     }
   ]
