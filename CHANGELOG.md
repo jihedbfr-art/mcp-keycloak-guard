@@ -1,0 +1,15 @@
+# Changelog
+
+[Version française](CHANGELOG.fr.md)
+
+The `pom.xml` says 0.1.0. No tag or release has been published, so everything below is on `main` and unreleased.
+
+## Unreleased
+
+- 2026-12-15: documentation: [threat model and hardening checklist](docs/threat-model.md) and [compatibility](docs/compatibility.md), in English and French.
+- 2026-12-15: seven new integration cases (forged signature, `alg: none`, HS256, another realm, unknown role, another client of the same realm, expiry). The suite goes from 5 to 12 tests. Two of them record current behaviour on purpose: audience is not validated, and tokens are accepted inside the 60 second clock skew.
+- 2026-12-15: demo passwords now end in `-only-for-local-demo` (demo realm, test realm, Keycloak bootstrap admin). User names are unchanged. If you log in to the demo by hand, use the new values.
+- 2026-12-15: `SECURITY`, `CONTRIBUTING` and `CHANGELOG` files and GitHub issue and pull request templates.
+- 2026-10-15: the Docker Compose health check now probes Keycloak readiness on the management port 9000 and `--wait` can be used before starting the application.
+- 2026-10-15: tool roles are enforced across SSE calls, with the security context carried to the Reactor worker that runs the tool.
+- 2026-09-08: first version: a Spring AI MCP server whose tools are guarded by Keycloak realm roles.
