@@ -35,8 +35,18 @@
   ],
   "roles": {
     "realm": [
-      { "name": "mcp-reader", "description": "Can call read-only MCP tools" },
-      { "name": "mcp-admin", "description": "Can call privileged MCP tools" }
+      {
+        "name": "mcp-reader",
+        "description": "Can call read-only MCP tools"
+      },
+      {
+        "name": "mcp-admin",
+        "description": "Can call privileged MCP tools"
+      },
+      {
+        "name": "mcp-unknown",
+        "description": "A role the guard has no rule for"
+      }
     ]
   },
   "clients": [
@@ -45,9 +55,36 @@
       "publicClient": true,
       "enabled": true,
       "directAccessGrantsEnabled": true,
-      "redirectUris": ["*"],
+      "redirectUris": [
+        "*"
+      ],
       "standardFlowEnabled": false,
       "fullScopeAllowed": true
+    },
+    {
+      "clientId": "other-client",
+      "publicClient": true,
+      "enabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "*"
+      ],
+      "standardFlowEnabled": false,
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "mcp-guard-short",
+      "publicClient": true,
+      "enabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "*"
+      ],
+      "standardFlowEnabled": false,
+      "fullScopeAllowed": true,
+      "attributes": {
+        "access.token.lifespan": "1"
+      }
     }
   ],
   "users": [
@@ -56,24 +93,63 @@
       "enabled": true,
       "emailVerified": true,
       "requiredActions": [],
-      "credentials": [{ "type": "password", "value": "reader", "temporary": false }],
-      "realmRoles": ["mcp-reader"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "reader",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "mcp-reader"
+      ]
     },
     {
       "username": "admin",
       "enabled": true,
       "emailVerified": true,
       "requiredActions": [],
-      "credentials": [{ "type": "password", "value": "admin", "temporary": false }],
-      "realmRoles": ["mcp-reader", "mcp-admin"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "mcp-reader",
+        "mcp-admin"
+      ]
     },
     {
       "username": "observer",
       "enabled": true,
       "emailVerified": true,
       "requiredActions": [],
-      "credentials": [{ "type": "password", "value": "observer", "temporary": false }],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "observer",
+          "temporary": false
+        }
+      ],
       "realmRoles": []
+    },
+    {
+      "username": "stranger",
+      "enabled": true,
+      "emailVerified": true,
+      "requiredActions": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "stranger-only-for-local-demo",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "mcp-unknown"
+      ]
     }
   ]
 }

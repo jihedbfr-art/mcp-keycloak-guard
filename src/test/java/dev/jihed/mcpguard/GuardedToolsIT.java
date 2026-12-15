@@ -5,6 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.PlainJWT;
+import com.nimbusds.jwt.SignedJWT;
 import dasniko.testcontainers.keycloak.KeycloakContainer;
 import dev.jihed.mcpguard.tools.GuardedTools;
 import io.modelcontextprotocol.client.McpClient;
@@ -16,7 +23,13 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.SecureRandom;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -62,7 +75,8 @@ class GuardedToolsIT {
 
   @Container
   private static final KeycloakContainer KEYCLOAK =
-      new KeycloakContainer(KEYCLOAK_IMAGE).withRealmImportFile("mcp-guard-test-realm.json");
+      new KeycloakContainer(KEYCLOAK_IMAGE)
+          .withRealmImportFiles("mcp-guard-test-realm.json", "mcp-guard-other-realm.json");
 
   private static final RestTemplate REST_TEMPLATE = new RestTemplate();
   private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
@@ -92,15 +106,20 @@ class GuardedToolsIT {
   }
 
   private static String obtainAccessToken(String username, String password) throws Exception {
+    return obtainAccessToken("mcp-guard-test", "mcp-guard-client", username, password);
+  }
+
+  private static String obtainAccessToken(
+      String realm, String clientId, String username, String password) throws Exception {
     String tokenUrl =
-        KEYCLOAK.getAuthServerUrl() + "/realms/mcp-guard-test/protocol/openid-connect/token";
+        KEYCLOAK.getAuthServerUrl() + "/realms/" + realm + "/protocol/openid-connect/token";
 
     HttpHeaders headers = new HttpHeaders();
     headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
 
     MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
     body.add("grant_type", "password");
-    body.add("client_id", "mcp-guard-client");
+    body.add("client_id", clientId);
     body.add("username", username);
     body.add("password", password);
 
@@ -221,5 +240,121 @@ class GuardedToolsIT {
     } finally {
       executor.shutdownNow();
     }
+  }
+
+  // ---- Token boundary tests -------------------------------------------------------------
+  // Each case sends a token that must not open a tool session. A 401 on /sse is the expected
+  // answer; any other status fails the test.
+
+  private int sseStatus(String bearer) throws Exception {
+    HttpResponse<java.io.InputStream> response =
+        HttpClient.newHttpClient()
+            .send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/sse"))
+                    .header("Authorization", "Bearer " + bearer)
+                    .timeout(Duration.ofSeconds(10))
+                    .GET()
+                    .build(),
+                HttpResponse.BodyHandlers.ofInputStream());
+    response.body().close();
+    return response.statusCode();
+  }
+
+  private static JWTClaimsSet adminClaims() {
+    Instant now = Instant.now();
+    return new JWTClaimsSet.Builder()
+        .issuer(KEYCLOAK.getAuthServerUrl() + "/realms/mcp-guard-test")
+        .subject("forged-subject")
+        .issueTime(Date.from(now))
+        .expirationTime(Date.from(now.plusSeconds(300)))
+        .claim("realm_access", Map.of("roles", List.of("mcp-reader", "mcp-admin")))
+        .build();
+  }
+
+  private static String realKeyId(String realToken) throws Exception {
+    return SignedJWT.parse(realToken).getHeader().getKeyID();
+  }
+
+  @Test
+  void adminClaimsSignedWithAnotherRsaKeyAreRejected() throws Exception {
+    KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+    generator.initialize(2048);
+    KeyPair attacker = generator.generateKeyPair();
+    // Reuse the real key id so the decoder finds the real public key and has to fail on the
+    // signature itself.
+    String kid = realKeyId(obtainAccessToken("reader", "reader"));
+    SignedJWT forged =
+        new SignedJWT(
+            new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(kid).build(), adminClaims());
+    forged.sign(new RSASSASigner(attacker.getPrivate()));
+
+    assertThat(sseStatus(forged.serialize())).isEqualTo(401);
+  }
+
+  @Test
+  void unsignedAlgNoneTokenIsRejected() throws Exception {
+    assertThat(sseStatus(new PlainJWT(adminClaims()).serialize())).isEqualTo(401);
+  }
+
+  @Test
+  void hs256TokenKeyedWithRandomSecretIsRejected() throws Exception {
+    byte[] secret = new byte[32];
+    new SecureRandom().nextBytes(secret);
+    String kid = realKeyId(obtainAccessToken("reader", "reader"));
+    SignedJWT forged =
+        new SignedJWT(
+            new JWSHeader.Builder(JWSAlgorithm.HS256).keyID(kid).build(), adminClaims());
+    forged.sign(new MACSigner(secret));
+
+    assertThat(sseStatus(forged.serialize())).isEqualTo(401);
+  }
+
+  @Test
+  void tokenFromAnotherRealmIsRejectedEvenWithAdminRole() throws Exception {
+    String foreign = obtainAccessToken("mcp-guard-other", "mcp-guard-client", "admin", "admin-only-for-local-demo");
+
+    assertThat(sseStatus(foreign)).isEqualTo(401);
+  }
+
+  @Test
+  void userWithOnlyAnUnknownRoleCannotCallAnyTool() throws Exception {
+    String token = obtainAccessToken("stranger", "stranger-only-for-local-demo");
+
+    assertThat(callTool(token, "getServerStatus").isError()).isTrue();
+    assertThat(callTool(token, "restartDownstreamService").isError()).isTrue();
+  }
+
+  /**
+   * Characterization test, not an endorsement. The resource server validates signature, issuer
+   * and expiry, not the audience, so a reader token minted for a different client of the same
+   * realm opens a session. If audience validation is added, this test must start expecting 401.
+   */
+  @Test
+  void tokenIssuedForAnotherClientOfTheSameRealmIsCurrentlyAccepted() throws Exception {
+    String token = obtainAccessToken("mcp-guard-test", "other-client", "reader", "reader");
+
+    CallToolResult result = callTool(token, "getServerStatus");
+
+    assertThat(result.isError()).isFalse();
+  }
+
+  /**
+   * Characterization test for expiry. Spring's default 60 second clock skew means a token whose
+   * lifetime was one second is still accepted a few seconds after it expired, and rejected once
+   * the skew has passed.
+   */
+  @Test
+  void expiredTokenIsAcceptedInsideTheClockSkewAndRejectedAfterIt() throws Exception {
+    String token = obtainAccessToken("mcp-guard-test", "mcp-guard-short", "reader", "reader");
+    Instant expiry = Instant.ofEpochSecond(SignedJWT.parse(token).getJWTClaimsSet()
+        .getExpirationTime().toInstant().getEpochSecond());
+
+    Thread.sleep(3_000);
+    assertThat(Instant.now()).isAfter(expiry);
+    assertThat(callTool(token, "getServerStatus").isError()).isFalse();
+
+    long untilSkewPassed = Duration.between(Instant.now(), expiry.plusSeconds(65)).toMillis();
+    Thread.sleep(Math.max(0, untilSkewPassed));
+    assertThat(sseStatus(token)).isEqualTo(401);
   }
 }
