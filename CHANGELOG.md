@@ -6,6 +6,7 @@ The `pom.xml` says 0.1.0. No tag or release has been published, so everything be
 
 ## Unreleased
 
+- 2026-12-17: Spring Boot 3.3.5 to 3.5.16, which brings Spring Security 6.3.4 to 6.5.11 and Nimbus JOSE + JWT 9.37.3 to 9.37.4. The integration tests pass on both transports; the audience and clock-skew behaviour pinned by the tests is unchanged.
 - 2026-12-16: streamable HTTP transport on `/mcp`, enabled with `spring.ai.mcp.server.protocol=STREAMABLE`. SSE stays the default. The 12 integration cases now run against both transports (24 tests).
 - 2026-12-16: dependency updates: Spring AI 1.0.0 to 1.1.8 (which brings MCP Java SDK 0.10.0 to 0.18.3), Testcontainers Keycloak 4.3.1 to 4.4.1, Testcontainers 1.21.3 to 1.21.4, and the CI actions. All 12 integration tests pass. Major Spring AI bumps are ignored until a Spring Boot 4 migration.
 - 2026-12-15: documentation: [threat model and hardening checklist](docs/threat-model.md) and [compatibility](docs/compatibility.md), in English and French.
