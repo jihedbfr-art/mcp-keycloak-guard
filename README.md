@@ -30,9 +30,14 @@ docker compose -f docker/docker-compose.yml up -d
 mvn spring-boot:run
 ```
 
-This version of Spring AI exposes **SSE**, with the connection at `/sse` and
+By default the server speaks **SSE**, with the connection at `/sse` and
 JSON-RPC messages at `/mcp/message`. An MCP client must send the bearer token
-on both requests. A direct POST to `/mcp` returns 404 in this version.
+on both requests. A direct POST to `/mcp` returns 404 in this mode.
+
+To serve **streamable HTTP** instead (one endpoint, `/mcp`), set
+`spring.ai.mcp.server.protocol=STREAMABLE`, or the environment variable
+`SPRING_AI_MCP_SERVER_PROTOCOL=STREAMABLE`. The two transports are exclusive: one
+mode per run. The same 12 integration cases run against both.
 
 Run the automated reader/admin demonstration with Docker available:
 
