@@ -17,6 +17,7 @@ import dev.jihed.mcpguard.tools.GuardedTools;
 import io.modelcontextprotocol.client.McpClient;
 import io.modelcontextprotocol.client.McpSyncClient;
 import io.modelcontextprotocol.client.transport.HttpClientSseClientTransport;
+import io.modelcontextprotocol.spec.McpClientTransport;
 import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import java.net.URI;
@@ -70,6 +71,19 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class GuardedToolsIT {
 
+  /** SSE here; {@link GuardedToolsStreamableIT} runs the same cases over streamable HTTP. */
+  protected McpClientTransport transport(String token) {
+    return HttpClientSseClientTransport.builder("http://localhost:" + port)
+        .requestBuilder(HttpRequest.newBuilder().header("Authorization", "Bearer " + token))
+        .build();
+  }
+
+  /** The request that opens a tool session on this transport; the credential is added by the caller. */
+  protected HttpRequest.Builder entryRequest() {
+    return HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/sse")).GET();
+  }
+
+
   private static final String KEYCLOAK_IMAGE =
       System.getProperty("keycloak.container.image", "quay.io/keycloak/keycloak:26.7.1");
 
@@ -91,7 +105,7 @@ class GuardedToolsIT {
   @Autowired private GuardedTools tools;
   @Autowired private JwtDecoder jwtDecoder;
   @Autowired private JwtAuthenticationConverter jwtAuthenticationConverter;
-  @LocalServerPort private int port;
+  @LocalServerPort protected int port;
 
   @AfterEach
   void clearSecurityContext() {
@@ -161,37 +175,17 @@ class GuardedToolsIT {
   }
 
   private CallToolResult callTool(String token, String toolName) {
-    HttpClientSseClientTransport transport =
-        HttpClientSseClientTransport.builder("http://localhost:" + port)
-            .requestBuilder(HttpRequest.newBuilder().header("Authorization", "Bearer " + token))
-            .build();
     try (McpSyncClient client =
-        McpClient.sync(transport).requestTimeout(Duration.ofSeconds(10)).build()) {
+        McpClient.sync(transport(token)).requestTimeout(Duration.ofSeconds(10)).build()) {
       client.initialize();
       return client.callTool(new CallToolRequest(toolName, Map.of("serviceName", "billing")));
     }
   }
 
   @Test
-  void sseMcpRequiresAuthenticationAndEnforcesToolRoles() throws Exception {
-    HttpResponse<String> anonymous =
-        HttpClient.newHttpClient()
-            .send(
-                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/sse"))
-                    .GET()
-                    .build(),
-                HttpResponse.BodyHandlers.ofString());
-    assertThat(anonymous.statusCode()).isEqualTo(401);
-
-    HttpResponse<String> invalid =
-        HttpClient.newHttpClient()
-            .send(
-                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/sse"))
-                    .header("Authorization", "Bearer invalid-token")
-                    .GET()
-                    .build(),
-                HttpResponse.BodyHandlers.ofString());
-    assertThat(invalid.statusCode()).isEqualTo(401);
+  void mcpRequiresAuthenticationAndEnforcesToolRoles() throws Exception {
+    assertThat(entryStatus(null)).isEqualTo(401);
+    assertThat(entryStatus("invalid-token")).isEqualTo(401);
 
     String readerToken = obtainAccessToken("reader", "reader-only-for-local-demo");
     CallToolResult readerStatus = callTool(readerToken, "getServerStatus");
@@ -243,19 +237,16 @@ class GuardedToolsIT {
   }
 
   // ---- Token boundary tests -------------------------------------------------------------
-  // Each case sends a token that must not open a tool session. A 401 on /sse is the expected
+  // Each case sends a token that must not open a tool session. A 401 on the session entry point is the expected
   // answer; any other status fails the test.
 
-  private int sseStatus(String bearer) throws Exception {
+  private int entryStatus(String bearer) throws Exception {
+    HttpRequest.Builder request = entryRequest().timeout(Duration.ofSeconds(10));
+    if (bearer != null) {
+      request.header("Authorization", "Bearer " + bearer);
+    }
     HttpResponse<java.io.InputStream> response =
-        HttpClient.newHttpClient()
-            .send(
-                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/sse"))
-                    .header("Authorization", "Bearer " + bearer)
-                    .timeout(Duration.ofSeconds(10))
-                    .GET()
-                    .build(),
-                HttpResponse.BodyHandlers.ofInputStream());
+        HttpClient.newHttpClient().send(request.build(), HttpResponse.BodyHandlers.ofInputStream());
     response.body().close();
     return response.statusCode();
   }
@@ -288,12 +279,12 @@ class GuardedToolsIT {
             new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(kid).build(), adminClaims());
     forged.sign(new RSASSASigner(attacker.getPrivate()));
 
-    assertThat(sseStatus(forged.serialize())).isEqualTo(401);
+    assertThat(entryStatus(forged.serialize())).isEqualTo(401);
   }
 
   @Test
   void unsignedAlgNoneTokenIsRejected() throws Exception {
-    assertThat(sseStatus(new PlainJWT(adminClaims()).serialize())).isEqualTo(401);
+    assertThat(entryStatus(new PlainJWT(adminClaims()).serialize())).isEqualTo(401);
   }
 
   @Test
@@ -306,14 +297,14 @@ class GuardedToolsIT {
             new JWSHeader.Builder(JWSAlgorithm.HS256).keyID(kid).build(), adminClaims());
     forged.sign(new MACSigner(secret));
 
-    assertThat(sseStatus(forged.serialize())).isEqualTo(401);
+    assertThat(entryStatus(forged.serialize())).isEqualTo(401);
   }
 
   @Test
   void tokenFromAnotherRealmIsRejectedEvenWithAdminRole() throws Exception {
     String foreign = obtainAccessToken("mcp-guard-other", "mcp-guard-client", "admin", "admin-only-for-local-demo");
 
-    assertThat(sseStatus(foreign)).isEqualTo(401);
+    assertThat(entryStatus(foreign)).isEqualTo(401);
   }
 
   @Test
@@ -355,6 +346,6 @@ class GuardedToolsIT {
 
     long untilSkewPassed = Duration.between(Instant.now(), expiry.plusSeconds(65)).toMillis();
     Thread.sleep(Math.max(0, untilSkewPassed));
-    assertThat(sseStatus(token)).isEqualTo(401);
+    assertThat(entryStatus(token)).isEqualTo(401);
   }
 }

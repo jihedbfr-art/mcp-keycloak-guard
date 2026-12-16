@@ -15,7 +15,7 @@ What `mcp-keycloak-guard` 0.1.0 is built and tested with, read from `pom.xml`, t
 | Spring AI | 1.1.8, starter `spring-ai-starter-mcp-server-webmvc` | `spring-ai-bom` in `pom.xml` |
 | MCP Java SDK | 0.18.3 (`io.modelcontextprotocol.sdk:mcp`, with `mcp-core` and `mcp-spring-webmvc`) | resolved by Spring AI 1.1.8 |
 | MCP protocol revision | `2025-11-25` is the latest revision string in the SDK's schema class; the SSE transport classes still refer to `2024-11-05` | read from the jar; not checked against clients of any revision |
-| Transport | SSE: `/sse` and `/mcp/message`; server type `SYNC` | `application.yml`, README |
+| Transport | SSE by default: `/sse` and `/mcp/message`; streamable HTTP on `/mcp` with `spring.ai.mcp.server.protocol=STREAMABLE`; server type `SYNC` | `application.yml`, README |
 | Keycloak (integration tests) | `quay.io/keycloak/keycloak:26.7.1` | default in `GuardedToolsIT`, read from the system property `keycloak.container.image` |
 | Keycloak (local demo) | `quay.io/keycloak/keycloak:26.0` | `docker/docker-compose.yml` |
 | `spring-keycloak-toolkit` | v0.1.1, through JitPack | `pom.xml` |
@@ -27,7 +27,7 @@ The integration tests need a running Docker daemon. `mvn -B verify` takes about 
 
 - Other Keycloak versions than the two above.
 - Spring Boot, Spring Security or Spring AI other than the versions above, including Spring Boot 4 and Spring AI 2.x. The Dependabot bump to Spring AI 2.1.0 failed all 12 integration tests on Spring Boot 3.3.5 (`NoClassDefFoundError` on a Jackson annotation); I read it as a Boot 4 requirement and have not read the release notes.
-- Streamable HTTP or stdio transport. The SDK now contains a streamable HTTP server transport, which this project does not enable and has not tested. With Spring AI 1.0.0 a direct POST to `/mcp` returned 404; that was not rechecked with 1.1.8.
+- Stdio transport, and MCP clients other than the SDK's own client and the one tool run by hand (`mcp-attest` 1.3.1, streamable mode, tool-role decisions only; it did not exercise audience, expiry or issuer).
 - Other identity providers. Only Keycloak realm roles are mapped.
 - Windows, macOS or Java 21 as the runtime. CI runs Ubuntu with Java 17.
 
