@@ -6,6 +6,7 @@ Le `pom.xml` indique 0.1.0. Aucune étiquette ni release n'a été publiée : to
 
 ## Non publié
 
+- 2026-12-16 : mises à jour de dépendances : Spring AI 1.0.0 vers 1.1.8 (qui fait passer le SDK Java MCP de 0.10.0 à 0.18.3), Testcontainers Keycloak 4.3.1 vers 4.4.1, Testcontainers 1.21.3 vers 1.21.4, et les actions de CI. Les 12 tests d'intégration passent. Les mises à jour majeures de Spring AI sont ignorées jusqu'à une migration vers Spring Boot 4.
 - 2026-12-15 : documentation : [modèle de menace et liste de contrôle de durcissement](docs/threat-model.fr.md) et [compatibilité](docs/compatibility.fr.md), en français et en anglais.
 - 2026-12-15 : sept nouveaux cas d'intégration (signature falsifiée, `alg: none`, HS256, autre realm, rôle inconnu, autre client du même realm, expiration). La suite passe de 5 à 12 tests. Deux d'entre eux consignent exprès le comportement actuel : l'audience n'est pas validée, et les jetons sont acceptés dans la tolérance d'horloge de 60 secondes.
 - 2026-12-15 : les mots de passe de démonstration se terminent maintenant par `-only-for-local-demo` (realm de démonstration, realm de test, administrateur de démarrage de Keycloak). Les noms d'utilisateurs ne changent pas. Si vous vous connectez à la démonstration à la main, utilisez les nouvelles valeurs.

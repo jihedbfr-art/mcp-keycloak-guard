@@ -6,6 +6,7 @@ The `pom.xml` says 0.1.0. No tag or release has been published, so everything be
 
 ## Unreleased
 
+- 2026-12-16: dependency updates: Spring AI 1.0.0 to 1.1.8 (which brings MCP Java SDK 0.10.0 to 0.18.3), Testcontainers Keycloak 4.3.1 to 4.4.1, Testcontainers 1.21.3 to 1.21.4, and the CI actions. All 12 integration tests pass. Major Spring AI bumps are ignored until a Spring Boot 4 migration.
 - 2026-12-15: documentation: [threat model and hardening checklist](docs/threat-model.md) and [compatibility](docs/compatibility.md), in English and French.
 - 2026-12-15: seven new integration cases (forged signature, `alg: none`, HS256, another realm, unknown role, another client of the same realm, expiry). The suite goes from 5 to 12 tests. Two of them record current behaviour on purpose: audience is not validated, and tokens are accepted inside the 60 second clock skew.
 - 2026-12-15: demo passwords now end in `-only-for-local-demo` (demo realm, test realm, Keycloak bootstrap admin). User names are unchanged. If you log in to the demo by hand, use the new values.
