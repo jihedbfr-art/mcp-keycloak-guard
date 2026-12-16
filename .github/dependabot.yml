@@ -14,3 +14,7 @@ updates:
       # tests with NoClassDefFoundError). Move to it together with the Boot 4 migration.
       - dependency-name: "org.springframework.ai:spring-ai-bom"
         update-types: ["version-update:semver-major"]
+      # Spring Boot 4 is a migration, not a bump: the 4.2.0 proposal failed CI. Do it on purpose,
+      # together with Spring AI 2.x.
+      - dependency-name: "org.springframework.boot:spring-boot-starter-parent"
+        update-types: ["version-update:semver-major"]
