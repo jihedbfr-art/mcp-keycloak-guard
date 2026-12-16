@@ -9,9 +9,9 @@ What `mcp-keycloak-guard` 0.1.0 is built and tested with, read from `pom.xml`, t
 | Component | Version | Where it comes from |
 |---|---|---|
 | Java | 17 (Temurin in CI, 17.0.11 locally) | `java.version` in `pom.xml`, `ci.yml` |
-| Spring Boot | 3.3.5 | parent of `pom.xml` |
-| Spring Security | 6.3.4 (resource server, JOSE) | resolved by Spring Boot 3.3.5 |
-| Nimbus JOSE + JWT | 9.37.3 | resolved by Spring Security |
+| Spring Boot | 3.5.16 | parent of `pom.xml` |
+| Spring Security | 6.5.11 (resource server, JOSE) | resolved by Spring Boot 3.5.16 |
+| Nimbus JOSE + JWT | 9.37.4 | resolved by Spring Security |
 | Spring AI | 1.1.8, starter `spring-ai-starter-mcp-server-webmvc` | `spring-ai-bom` in `pom.xml` |
 | MCP Java SDK | 0.18.3 (`io.modelcontextprotocol.sdk:mcp`, with `mcp-core` and `mcp-spring-webmvc`) | resolved by Spring AI 1.1.8 |
 | MCP protocol revision | `2025-11-25` is the latest revision string in the SDK's schema class; the SSE transport classes still refer to `2024-11-05` | read from the jar; not checked against clients of any revision |
