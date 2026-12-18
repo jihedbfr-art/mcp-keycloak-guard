@@ -92,6 +92,7 @@ class GuardedToolsIT {
       new KeycloakContainer(KEYCLOAK_IMAGE)
           .withRealmImportFiles("mcp-guard-test-realm.json", "mcp-guard-other-realm.json");
 
+  private static final String PUBLIC_URL = "https://mcp.example.test";
   private static final RestTemplate REST_TEMPLATE = new RestTemplate();
   private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
@@ -100,6 +101,7 @@ class GuardedToolsIT {
     registry.add(
         "spring.security.oauth2.resourceserver.jwt.issuer-uri",
         () -> KEYCLOAK.getAuthServerUrl() + "/realms/mcp-guard-test");
+    registry.add("mcp-guard.public-url", () -> PUBLIC_URL);
   }
 
   @Autowired private GuardedTools tools;
@@ -234,6 +236,34 @@ class GuardedToolsIT {
     } finally {
       executor.shutdownNow();
     }
+  }
+
+  @Test
+  void refusalPointsAtProtectedResourceMetadata() throws Exception {
+    HttpResponse<String> refusal =
+        HttpClient.newHttpClient()
+            .send(
+                entryRequest().timeout(Duration.ofSeconds(10)).build(),
+                HttpResponse.BodyHandlers.ofString());
+    assertThat(refusal.statusCode()).isEqualTo(401);
+    assertThat(refusal.headers().firstValue("WWW-Authenticate"))
+        .hasValue(
+            "Bearer realm=\"mcp-keycloak-guard\", resource_metadata=\"" + PUBLIC_URL + "/.well-known/oauth-protected-resource\"");
+
+    // The metadata itself is public: no token, and it names the realm that issues the tokens.
+    HttpResponse<String> metadata =
+        HttpClient.newHttpClient()
+            .send(
+                HttpRequest.newBuilder(
+                        URI.create("http://localhost:" + port + "/.well-known/oauth-protected-resource"))
+                    .GET()
+                    .build(),
+                HttpResponse.BodyHandlers.ofString());
+    assertThat(metadata.statusCode()).isEqualTo(200);
+    JsonNode json = OBJECT_MAPPER.readTree(metadata.body());
+    assertThat(json.get("resource").asText()).isEqualTo(PUBLIC_URL);
+    assertThat(json.get("authorization_servers").get(0).asText())
+        .isEqualTo(KEYCLOAK.getAuthServerUrl() + "/realms/mcp-guard-test");
   }
 
   // ---- Token boundary tests -------------------------------------------------------------

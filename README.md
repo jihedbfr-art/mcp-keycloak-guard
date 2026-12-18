@@ -34,6 +34,8 @@ By default the server speaks **SSE**, with the connection at `/sse` and
 JSON-RPC messages at `/mcp/message`. An MCP client must send the bearer token
 on both requests. A direct POST to `/mcp` returns 404 in this mode.
 
+A refused request now answers `WWW-Authenticate: Bearer realm="mcp-keycloak-guard", resource_metadata="<url>"`, and `/.well-known/oauth-protected-resource` (no token needed) returns the resource and the Keycloak realm that issues tokens, as RFC 9728 describes. Set `mcp-guard.public-url` to the URL your clients use; it defaults to `http://localhost:<port>`.
+
 To serve **streamable HTTP** instead (one endpoint, `/mcp`), set
 `spring.ai.mcp.server.protocol=STREAMABLE`, or the environment variable
 `SPRING_AI_MCP_SERVER_PROTOCOL=STREAMABLE`. The two transports are exclusive: one
