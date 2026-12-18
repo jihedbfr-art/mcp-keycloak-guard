@@ -6,6 +6,7 @@ Le `pom.xml` indique 0.1.0. Aucune étiquette ni release n'a été publiée : to
 
 ## Non publié
 
+- 2026-12-18 : métadonnées de ressource protégée (RFC 9728). Une requête refusée reçoit `WWW-Authenticate: Bearer realm="mcp-keycloak-guard", resource_metadata="..."` et `/.well-known/oauth-protected-resource` est public. Nouvelle propriété `mcp-guard.public-url`. Lancé à la main, `mcp-attest` 1.3.1 ne signale plus son constat sur les métadonnées de ressource protégée ; il signale toujours l'argument `serviceName` non borné. Un nouveau cas d'intégration sur chaque transport (26 tests).
 - 2026-12-17 : Spring Boot 3.3.5 vers 3.5.16, qui fait passer Spring Security de 6.3.4 à 6.5.11 et Nimbus JOSE + JWT de 9.37.3 à 9.37.4. Les tests d'intégration passent sur les deux transports ; le comportement d'audience et de tolérance d'horloge fixé par les tests n'a pas changé.
 - 2026-12-16 : transport HTTP streamable sur `/mcp`, activé avec `spring.ai.mcp.server.protocol=STREAMABLE`. SSE reste le mode par défaut. Les 12 cas d'intégration tournent maintenant sur les deux transports (24 tests).
 - 2026-12-16 : mises à jour de dépendances : Spring AI 1.0.0 vers 1.1.8 (qui fait passer le SDK Java MCP de 0.10.0 à 0.18.3), Testcontainers Keycloak 4.3.1 vers 4.4.1, Testcontainers 1.21.3 vers 1.21.4, et les actions de CI. Les 12 tests d'intégration passent. Les mises à jour majeures de Spring AI sont ignorées jusqu'à une migration vers Spring Boot 4.

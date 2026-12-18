@@ -21,6 +21,8 @@ mvn spring-boot:run
 
 Par défaut, le serveur parle **SSE** : connexion sur `/sse`, messages JSON-RPC sur `/mcp/message`. Le client MCP doit envoyer son jeton sur les deux requêtes. Un POST direct sur `/mcp` renvoie 404 dans ce mode.
 
+Une requête refusée reçoit maintenant `WWW-Authenticate: Bearer realm="mcp-keycloak-guard", resource_metadata="<url>"`, et `/.well-known/oauth-protected-resource` (sans jeton) renvoie la ressource et le realm Keycloak émetteur des jetons, comme le décrit la RFC 9728. Régler `mcp-guard.public-url` sur l'URL utilisée par les clients ; par défaut `http://localhost:<port>`.
+
 Pour servir du **HTTP streamable** à la place (un seul point d'entrée, `/mcp`), définir `spring.ai.mcp.server.protocol=STREAMABLE`, ou la variable d'environnement `SPRING_AI_MCP_SERVER_PROTOCOL=STREAMABLE`. Les deux transports s'excluent : un mode par exécution. Les mêmes 12 cas d'intégration tournent sur les deux.
 
 Pour reproduire le parcours lecteur/administrateur automatisé avec Docker actif :

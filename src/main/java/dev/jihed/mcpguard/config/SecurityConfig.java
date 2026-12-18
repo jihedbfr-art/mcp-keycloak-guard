@@ -2,8 +2,10 @@ package dev.jihed.mcpguard.config;
 
 import io.github.jihedbfr_art.keycloak.error.ProblemDetailAccessDeniedHandler;
 import io.github.jihedbfr_art.keycloak.error.ProblemDetailAuthenticationEntryPoint;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -25,13 +27,17 @@ public class SecurityConfig {
       HttpSecurity http,
       JwtAuthenticationConverter jwtAuthenticationConverter,
       ProblemDetailAuthenticationEntryPoint authenticationEntryPoint,
-      ProblemDetailAccessDeniedHandler accessDeniedHandler)
+      ProblemDetailAccessDeniedHandler accessDeniedHandler,
+      @Value("${mcp-guard.public-url:http://localhost:${server.port:8081}}") String publicUrl)
       throws Exception {
     http.csrf(AbstractHttpConfigurer::disable)
         .authorizeHttpRequests(
             authorize ->
                 authorize
-                    .requestMatchers("/actuator/health", "/actuator/info")
+                    .requestMatchers(
+                        "/actuator/health",
+                        "/actuator/info",
+                        ProtectedResourceMetadataController.PATH)
                     .permitAll()
                     .anyRequest()
                     .authenticated())
@@ -40,7 +46,18 @@ public class SecurityConfig {
         .exceptionHandling(
             exceptions ->
                 exceptions
-                    .authenticationEntryPoint(authenticationEntryPoint)
+                    .authenticationEntryPoint(
+                        (request, response, exception) -> {
+                          // RFC 9728: tell the client where the metadata is. The toolkit entry point
+                          // only sets a bare "Bearer" when no header is present yet.
+                          response.setHeader(
+                              HttpHeaders.WWW_AUTHENTICATE,
+                              "Bearer realm=\"mcp-keycloak-guard\", resource_metadata=\""
+                                  + publicUrl
+                                  + ProtectedResourceMetadataController.PATH
+                                  + "\"");
+                          authenticationEntryPoint.commence(request, response, exception);
+                        })
                     .accessDeniedHandler(accessDeniedHandler));
     return http.build();
   }

@@ -57,7 +57,7 @@ Two behaviours are pinned by tests that say they describe current behaviour, not
 - **Tool listing.** Whether a reader can see the name of the admin tool in the tool list was not tested.
 - **Role name mapping.** The converter upper-cases role names, so two roles that differ only by case map to the same authority. This comes from reading the converter code in `spring-keycloak-toolkit` 0.1.1 and was not tested.
 - **CSRF protection is disabled.** That is deliberate for a server that only accepts bearer tokens and sets no cookies. It becomes a problem if cookie-based sessions are ever added.
-- **Actuator.** `/actuator/health` and `/actuator/info` are open without a token, by design, for probes.
+- **Open endpoints.** `/actuator/health` and `/actuator/info` are open without a token, by design, for probes. So is `/.well-known/oauth-protected-resource` (RFC 9728), which only names the resource and the Keycloak realm that issues tokens. The resource name comes from `mcp-guard.public-url`, not from the request, so a forged `Host` header cannot change it; set it to the URL clients really use.
 
 ## Hardening checklist before a real deployment
 

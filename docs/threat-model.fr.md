@@ -57,7 +57,7 @@ Deux comportements sont figés par des tests qui disent décrire l'état actuel,
 - **Liste des outils.** Savoir si un lecteur voit le nom de l'outil admin dans la liste n'a pas été testé.
 - **Conversion des noms de rôles.** Le convertisseur met les noms en majuscules : deux rôles qui ne diffèrent que par la casse donnent la même autorité. Cela vient de la lecture du code du convertisseur de `spring-keycloak-toolkit` 0.1.1 et n'a pas été testé.
 - **La protection CSRF est désactivée.** C'est voulu pour un serveur qui n'accepte que des jetons porteurs et ne pose pas de cookie. Cela devient un problème si des sessions par cookie sont un jour ajoutées.
-- **Actuator.** `/actuator/health` et `/actuator/info` sont ouverts sans jeton, volontairement, pour les sondes.
+- **Points d'accès ouverts.** `/actuator/health` et `/actuator/info` sont ouverts sans jeton, volontairement, pour les sondes. Il en va de même pour `/.well-known/oauth-protected-resource` (RFC 9728), qui ne fait que nommer la ressource et le realm Keycloak émetteur des jetons. Le nom de la ressource vient de `mcp-guard.public-url`, pas de la requête : un en-tête `Host` falsifié ne peut pas le changer ; à régler sur l'URL réellement utilisée par les clients.
 
 ## Liste de contrôle avant un vrai déploiement
 
