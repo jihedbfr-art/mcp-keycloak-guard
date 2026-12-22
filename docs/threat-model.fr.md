@@ -36,6 +36,7 @@ Les tests d'intégration tournent contre un vrai Keycloak (`GuardedToolsIT`). Ch
 | Jeton de lecteur | outil de statut autorisé, outil admin refusé (erreur d'outil MCP) |
 | Jeton d'admin | les deux outils autorisés |
 | Utilisateur sans rôle MCP, ou avec un seul rôle inconnu | les deux outils refusés |
+| Jeton admin, `serviceName` absent, vide, trop long ou avec d'autres caractères | refusé (erreur d'outil MCP) |
 | Appel admin, puis nouvel appel avec le jeton du lecteur | le lecteur reste refusé (pas de fuite de contexte) |
 | Clients lecteur et admin en même temps | chacun garde ses propres rôles |
 
@@ -52,7 +53,7 @@ Deux comportements sont figés par des tests qui disent décrire l'état actuel,
 
 - **Jetons volés.** Un jeton porteur sert à quiconque le détient, jusqu'à son expiration. Il n'y a ni liaison à l'émetteur (DPoP, TLS mutuel) ni introspection : révoquer une session dans Keycloak n'arrête pas un jeton déjà émis avant son expiration.
 - **Délégation.** Un agent qui agit au nom d'un utilisateur (échange de jetons OAuth 2.0, RFC 8693) n'est pas implémenté ; voir la feuille de route du README.
-- **Arguments des outils.** `restartDownstreamService` accepte n'importe quelle chaîne pour `serviceName`. C'est une démonstration qui ne renvoie que du texte. Un vrai outil doit valider ses arguments.
+- **Arguments des outils.** `serviceName` est limité à 63 caractères respectant `^[a-z0-9][a-z0-9-]*$`, vérifiés par le serveur. C'est un contrôle de format, pas une liste d'autorisation : il ne dit pas si l'appelant a le droit de redémarrer ce service précis. Spring AI n'applique pas le schéma : un outil que vous ajoutez doit valider ses propres arguments.
 - **Piste d'audit.** Le serveur n'écrit pas de journal des décisions d'autorisation.
 - **Liste des outils.** Savoir si un lecteur voit le nom de l'outil admin dans la liste n'a pas été testé.
 - **Conversion des noms de rôles.** Le convertisseur met les noms en majuscules : deux rôles qui ne diffèrent que par la casse donnent la même autorité. Cela vient de la lecture du code du convertisseur de `spring-keycloak-toolkit` 0.1.1 et n'a pas été testé.

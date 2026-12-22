@@ -6,6 +6,7 @@ The `pom.xml` says 0.1.0. No tag or release has been published, so everything be
 
 ## Unreleased
 
+- 2026-12-22: `serviceName` of `restartDownstreamService` is bounded: at most 63 characters, `^[a-z0-9][a-z0-9-]*$`. The bounds are in the advertised tool schema and are checked by the server. Upper case, underscores, dots, an empty value and a missing value are now refused. Two new integration cases on each transport (30 tests).
 - 2026-12-18: protected resource metadata (RFC 9728). A refused request answers `WWW-Authenticate: Bearer realm="mcp-keycloak-guard", resource_metadata="..."` and `/.well-known/oauth-protected-resource` is public. New property `mcp-guard.public-url`. Run by hand, `mcp-attest` 1.3.1 no longer reports its protected-resource-metadata finding; it still reports the unbounded `serviceName` argument. One new integration case on each transport (26 tests).
 - 2026-12-17: Spring Boot 3.3.5 to 3.5.16, which brings Spring Security 6.3.4 to 6.5.11 and Nimbus JOSE + JWT 9.37.3 to 9.37.4. The integration tests pass on both transports; the audience and clock-skew behaviour pinned by the tests is unchanged.
 - 2026-12-16: streamable HTTP transport on `/mcp`, enabled with `spring.ai.mcp.server.protocol=STREAMABLE`. SSE stays the default. The 12 integration cases now run against both transports (24 tests).

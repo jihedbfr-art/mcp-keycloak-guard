@@ -6,6 +6,7 @@ Le `pom.xml` indique 0.1.0. Aucune étiquette ni release n'a été publiée : to
 
 ## Non publié
 
+- 2026-12-22 : l'argument `serviceName` de `restartDownstreamService` est borné : 63 caractères au plus, `^[a-z0-9][a-z0-9-]*$`. Les bornes figurent dans le schéma annoncé de l'outil et le serveur les vérifie. Les majuscules, les tirets bas, les points, une valeur vide et une valeur absente sont désormais refusés. Deux nouveaux cas d'intégration sur chaque transport (30 tests).
 - 2026-12-18 : métadonnées de ressource protégée (RFC 9728). Une requête refusée reçoit `WWW-Authenticate: Bearer realm="mcp-keycloak-guard", resource_metadata="..."` et `/.well-known/oauth-protected-resource` est public. Nouvelle propriété `mcp-guard.public-url`. Lancé à la main, `mcp-attest` 1.3.1 ne signale plus son constat sur les métadonnées de ressource protégée ; il signale toujours l'argument `serviceName` non borné. Un nouveau cas d'intégration sur chaque transport (26 tests).
 - 2026-12-17 : Spring Boot 3.3.5 vers 3.5.16, qui fait passer Spring Security de 6.3.4 à 6.5.11 et Nimbus JOSE + JWT de 9.37.3 à 9.37.4. Les tests d'intégration passent sur les deux transports ; le comportement d'audience et de tolérance d'horloge fixé par les tests n'a pas changé.
 - 2026-12-16 : transport HTTP streamable sur `/mcp`, activé avec `spring.ai.mcp.server.protocol=STREAMABLE`. SSE reste le mode par défaut. Les 12 cas d'intégration tournent maintenant sur les deux transports (24 tests).

@@ -36,6 +36,7 @@ Integration tests run against a real Keycloak (`GuardedToolsIT`). Each row is a 
 | Reader token | status tool allowed, admin tool refused (MCP tool error) |
 | Admin token | both tools allowed |
 | User with no MCP role, or only an unknown role | both tools refused |
+| Admin token, `serviceName` missing, empty, too long or with other characters | refused (MCP tool error) |
 | Admin call, then a reader call with the reader token again | reader still refused (no context leak) |
 | Reader and admin clients at the same time | each keeps its own roles |
 
@@ -52,7 +53,7 @@ Two behaviours are pinned by tests that say they describe current behaviour, not
 
 - **Stolen tokens.** A bearer token works for whoever holds it, until it expires. There is no sender binding (DPoP, mutual TLS) and no introspection, so revoking a session in Keycloak does not stop an already issued token before expiry.
 - **Delegation.** An agent acting on behalf of a user (OAuth 2.0 Token Exchange, RFC 8693) is not implemented; see the roadmap in the README.
-- **Tool arguments.** `restartDownstreamService` accepts any string for `serviceName`. It is a demo that only returns text. A real tool must validate its arguments.
+- **Tool arguments.** `serviceName` is limited to 63 characters matching `^[a-z0-9][a-z0-9-]*$`, checked by the server. That is a format check, not an allow-list: it does not say whether the caller may restart that particular service. Spring AI does not enforce the schema, so a tool you add must validate its own arguments.
 - **Audit trail.** The server does not write an authorization decision log.
 - **Tool listing.** Whether a reader can see the name of the admin tool in the tool list was not tested.
 - **Role name mapping.** The converter upper-cases role names, so two roles that differ only by case map to the same authority. This comes from reading the converter code in `spring-keycloak-toolkit` 0.1.1 and was not tested.

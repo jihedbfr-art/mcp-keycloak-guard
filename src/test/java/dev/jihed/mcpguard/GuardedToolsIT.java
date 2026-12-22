@@ -177,10 +177,71 @@ class GuardedToolsIT {
   }
 
   private CallToolResult callTool(String token, String toolName) {
+    return callTool(token, toolName, Map.of("serviceName", "billing"));
+  }
+
+  private CallToolResult callTool(String token, String toolName, Map<String, Object> arguments) {
     try (McpSyncClient client =
         McpClient.sync(transport(token)).requestTimeout(Duration.ofSeconds(10)).build()) {
       client.initialize();
-      return client.callTool(new CallToolRequest(toolName, Map.of("serviceName", "billing")));
+      return client.callTool(new CallToolRequest(toolName, arguments));
+    }
+  }
+
+  /**
+   * {@code serviceName} is bounded: advertised in the tool schema and, separately, enforced on the
+   * server, because neither Spring AI 1.1.8 nor this MCP SDK is relied on to check the schema.
+   */
+  @Test
+  void serviceNameOutsideTheBoundsIsRefusedAtRunTime() throws Exception {
+    String adminToken = obtainAccessToken("admin", "admin-only-for-local-demo");
+    List<Map<String, Object>> refused =
+        List.of(
+            Map.of(),
+            Map.of("serviceName", ""),
+            Map.of("serviceName", "a".repeat(64)),
+            Map.of("serviceName", "a".repeat(100_000)),
+            Map.of("serviceName", "billing' at noon"),
+            Map.of("serviceName", "billing\nRestart signal sent to 'payments"),
+            Map.of("serviceName", "billing\n"),
+            Map.of("serviceName", "-billing"),
+            Map.of("serviceName", "Billing"));
+
+    for (Map<String, Object> arguments : refused) {
+      CallToolResult result = callTool(adminToken, "restartDownstreamService", arguments);
+      assertThat(result.isError()).as("%.80s", arguments).isTrue();
+      assertThat(result.toString()).doesNotContain("Restart signal sent");
+    }
+
+    CallToolResult longest =
+        callTool(adminToken, "restartDownstreamService", Map.of("serviceName", "a".repeat(63)));
+    assertThat(longest.isError()).isFalse();
+
+    // The role is checked before the argument: a reader learns nothing about the bounds.
+    String readerToken = obtainAccessToken("reader", "reader-only-for-local-demo");
+    CallToolResult reader =
+        callTool(readerToken, "restartDownstreamService", Map.of("serviceName", "Billing"));
+    assertThat(reader.toString()).contains("Access Denied");
+  }
+
+  @Test
+  void toolSchemaAdvertisesTheServiceNameBounds() throws Exception {
+    String token = obtainAccessToken("admin", "admin-only-for-local-demo");
+    try (McpSyncClient client =
+        McpClient.sync(transport(token)).requestTimeout(Duration.ofSeconds(10)).build()) {
+      client.initialize();
+      Object serviceName =
+          client.listTools().tools().stream()
+              .filter(tool -> tool.name().equals("restartDownstreamService"))
+              .findFirst()
+              .orElseThrow()
+              .inputSchema()
+              .properties()
+              .get("serviceName");
+
+      assertThat(serviceName)
+          .isEqualTo(
+              Map.of("type", "string", "maxLength", 63, "pattern", "^[a-z0-9][a-z0-9-]*$"));
     }
   }
 
